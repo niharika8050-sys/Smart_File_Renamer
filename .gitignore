@@ -1,0 +1,5 @@
+.venv/
+.vscode/
+__pycache__/
+*.pyc
+test_files/

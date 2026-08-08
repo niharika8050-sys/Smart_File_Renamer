@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Smart File Renamer</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+</head>
+
+
+<body>
+
+    <div class="app">
+
+        <!-- ================================
+         HEADER
+    ================================= -->
+
+        <header class="topbar">
+
+            <div class="brand">
+
+                <div class="brand-icon">
+                    📁
+                </div>
+
+                <div>
+
+                    <h1>
+                        Smart File Renamer
+                    </h1>
+
+                    <p>
+                        Fast & organized file renaming
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="status-badge">
+
+                <span></span>
+
+                System Ready
+
+            </div>
+
+        </header>
+
+
+        <!-- ================================
+         HERO
+    ================================= -->
+
+        <section class="hero">
+
+            <span class="eyebrow">
+                FILE AUTOMATION TOOL
+            </span>
+
+
+            <h2>
+
+                Rename your files
+                <strong>smarter.</strong>
+
+            </h2>
+
+
+            <p>
+
+                Scan a folder, preview your changes,
+                filter files and rename them automatically.
+
+            </p>
+
+        </section>
+
+
+        <!-- ================================
+         STATISTICS
+    ================================= -->
+
+        <section class="stats">
+
+            <div class="stat-card">
+
+                <div class="stat-icon blue">
+                    📂
+                </div>
+
+                <div>
+
+                    <span>
+                        Files Found
+                    </span>
+
+                    <strong id="filesFound">
+                        0
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon green">
+                    ✓
+                </div>
+
+                <div>
+
+                    <span>
+                        Ready to Rename
+                    </span>
+
+                    <strong id="filesReady">
+                        0
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <div class="stat-card">
+
+                <div class="stat-icon purple">
+                    📄
+                </div>
+
+                <div>
+
+                    <span>
+                        File Types
+                    </span>
+
+                    <strong id="fileTypes">
+                        0
+                    </strong>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================================
+         FOLDER SELECTION
+    ================================= -->
+
+        <section class="card">
+
+            <div class="card-heading">
+
+                <div class="heading-icon">
+                    📂
+                </div>
+
+                <div>
+
+                    <h3>
+                        Select Folder
+                    </h3>
+
+                    <p>
+                        Enter the folder containing
+                        the files you want to rename.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="folder-input">
+
+                <input type="text" id="folderPath" placeholder="C:\Users\YourName\Documents\MyFiles">
+
+
+                <button id="scanBtn">
+
+                    🔍 Scan Folder
+
+                </button>
+
+            </div>
+
+
+            <div id="message" class="message">
+            </div>
+
+        </section>
+
+
+        <!-- ================================
+         RENAME SETTINGS
+    ================================= -->
+
+        <section class="card">
+
+            <div class="card-heading">
+
+                <div class="heading-icon purple-bg">
+                    ⚙️
+                </div>
+
+                <div>
+
+                    <h3>
+                        Rename Settings
+                    </h3>
+
+                    <p>
+                        Customize the naming pattern.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="settings">
+
+
+                <div class="field">
+
+                    <label for="prefix">
+                        File Prefix
+                    </label>
+
+
+                    <input type="text" id="prefix" value="file" placeholder="file">
+
+
+                    <small>
+                        Example: photo_1.jpg
+                    </small>
+
+                </div>
+
+
+                <div class="field">
+
+                    <label for="startNumber">
+                        Starting Number
+                    </label>
+
+
+                    <input type="number" id="startNumber" value="1" min="1">
+
+
+                    <small>
+                        Example: 1, 10, 100...
+                    </small>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================================
+         PREVIEW
+    ================================= -->
+
+        <section class="card preview-card">
+
+
+            <div class="preview-heading">
+
+
+                <div class="card-heading">
+
+                    <div class="heading-icon orange-bg">
+                        👁️
+                    </div>
+
+
+                    <div>
+
+                        <h3>
+                            Rename Preview
+                        </h3>
+
+
+                        <p id="fileCount">
+
+                            Scan a folder to preview
+                            your files.
+
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <!-- FILTER TOOLS -->
+
+                <div class="preview-tools">
+
+
+                    <select id="extensionFilter">
+
+                        <option value="all">
+                            All File Types
+                        </option>
+
+                    </select>
+
+
+                    <div class="preview-label">
+
+                        BEFORE → AFTER
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- ================================
+             FILE TABLE
+        ================================= -->
+
+            <div class="table-wrapper">
+
+
+                <table>
+
+
+                    <thead>
+
+                        <tr>
+
+                            <th>
+
+                                <input type="checkbox" id="selectAll">
+
+                            </th>
+
+
+                            <th>
+                                #
+                            </th>
+
+
+                            <th>
+                                Current Name
+                            </th>
+
+
+                            <th>
+                            </th>
+
+
+                            <th>
+                                New Name
+                            </th>
+
+
+                            <th>
+                                Type
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody id="fileTableBody">
+
+
+                        <tr class="empty-row">
+
+                            <td colspan="6">
+
+
+                                <div class="empty-state">
+
+
+                                    <div class="empty-folder">
+                                        📂
+                                    </div>
+
+
+                                    <h3>
+                                        No files loaded
+                                    </h3>
+
+
+                                    <p>
+
+                                        Enter a folder path
+                                        and click
+                                        <strong>
+                                            Scan Folder
+                                        </strong>.
+
+                                    </p>
+
+
+                                </div>
+
+
+                            </td>
+
+                        </tr>
+
+
+                    </tbody>
+
+
+                </table>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================================
+         ACTIONS
+    ================================= -->
+
+        <section class="actions">
+
+
+            <button id="renameBtn" class="rename-btn" disabled>
+
+                ✨ Rename Files
+
+            </button>
+
+
+            <button id="resetBtn" class="reset-btn">
+
+                ↻ Reset
+
+            </button>
+
+
+        </section>
+
+
+        <!-- ================================
+         FOOTER
+    ================================= -->
+
+        <footer>
+
+
+            <div>
+
+                <strong>
+                    Smart File Renamer
+                </strong>
+
+                <span>
+                    •
+                </span>
+
+                Python + Flask + JavaScript
+
+            </div>
+
+
+            <p>
+
+                Built for automated and organized
+                file management.
+
+            </p>
+
+
+        </footer>
+
+    </div>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script src="{{ url_for('static', filename='script.js') }}">
+    </script>
+
+
+</body>
+
+</html>
