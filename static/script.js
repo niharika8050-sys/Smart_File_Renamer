@@ -2,6 +2,9 @@ let scannedFiles = [];
 let selectedFolder = "";
 let visibleFiles = [];
 
+// Stores selected filenames independently from the table
+let selectedFileNames = new Set();
+
 
 // ==========================================
 // ELEMENTS
@@ -61,38 +64,7 @@ function showMessage(text, type) {
 
 
 // ==========================================
-// STATISTICS
-// ==========================================
-
-function updateStatistics() {
-
-    filesFound.textContent =
-        scannedFiles.length;
-
-    filesReady.textContent =
-        getSelectedFiles().length;
-
-
-    const extensions = new Set();
-
-    scannedFiles.forEach(file => {
-
-        const extension =
-            file.extension
-                ? file.extension.toLowerCase()
-                : "file";
-
-        extensions.add(extension);
-
-    });
-
-    fileTypes.textContent =
-        extensions.size;
-}
-
-
-// ==========================================
-// PREFIX
+// GET PREFIX
 // ==========================================
 
 function getPrefix() {
@@ -105,7 +77,7 @@ function getPrefix() {
 
 
 // ==========================================
-// START NUMBER
+// GET START NUMBER
 // ==========================================
 
 function getStartNumber() {
@@ -140,6 +112,40 @@ function escapeHtml(value) {
 
 
 // ==========================================
+// UPDATE STATISTICS
+// ==========================================
+
+function updateStatistics() {
+
+    filesFound.textContent =
+        scannedFiles.length;
+
+
+    filesReady.textContent =
+        selectedFileNames.size;
+
+
+    const extensions = new Set();
+
+
+    scannedFiles.forEach(file => {
+
+        const extension =
+            file.extension
+                ? file.extension.toLowerCase()
+                : "file";
+
+        extensions.add(extension);
+
+    });
+
+
+    fileTypes.textContent =
+        extensions.size;
+}
+
+
+// ==========================================
 // BUILD EXTENSION FILTER
 // ==========================================
 
@@ -148,11 +154,13 @@ function updateExtensionFilter() {
     const currentValue =
         extensionFilter.value;
 
+
     extensionFilter.innerHTML =
         `<option value="all">All File Types</option>`;
 
 
     const extensions = new Set();
+
 
     scannedFiles.forEach(file => {
 
@@ -174,12 +182,18 @@ function updateExtensionFilter() {
             const option =
                 document.createElement("option");
 
-            option.value = extension;
+
+            option.value =
+                extension;
+
 
             option.textContent =
                 extension;
 
-            extensionFilter.appendChild(option);
+
+            extensionFilter.appendChild(
+                option
+            );
 
         });
 
@@ -204,17 +218,23 @@ function updateExtensionFilter() {
 
 function getFilteredFiles() {
 
-    const filter = extensionFilter.value.toLowerCase();
+    const filter =
+        extensionFilter.value.toLowerCase();
+
 
     if (filter === "all") {
+
         return [...scannedFiles];
+
     }
+
 
     return scannedFiles.filter(file => {
 
         const extension = (
             file.extension || ""
         ).toLowerCase();
+
 
         return extension === filter;
 
@@ -228,23 +248,32 @@ function getFilteredFiles() {
 
 function getSelectedFiles() {
 
-    const checkboxes =
-        document.querySelectorAll(
-            ".file-checkbox:checked"
+    return scannedFiles.filter(file =>
+        selectedFileNames.has(file.name)
+    );
+}
+
+
+// ==========================================
+// CLEAN SELECTION
+// ==========================================
+
+function cleanSelection() {
+
+    const availableNames =
+        new Set(
+            scannedFiles.map(
+                file => file.name
+            )
         );
 
 
-    const selectedNames =
-        [...checkboxes]
-            .map(
-                checkbox =>
-                    checkbox.dataset.filename
-            );
-
-
-    return scannedFiles.filter(file =>
-        selectedNames.includes(file.name)
-    );
+    selectedFileNames =
+        new Set(
+            [...selectedFileNames].filter(
+                name => availableNames.has(name)
+            )
+        );
 }
 
 
@@ -307,6 +336,8 @@ scanBtn.addEventListener(
 
                 selectedFolder = "";
 
+                selectedFileNames.clear();
+
                 renderFiles();
 
                 showMessage(
@@ -321,8 +352,18 @@ scanBtn.addEventListener(
             scannedFiles =
                 data.files;
 
+
             selectedFolder =
                 data.folder;
+
+
+            // Select all scanned files by default
+            selectedFileNames =
+                new Set(
+                    scannedFiles.map(
+                        file => file.name
+                    )
+                );
 
 
             updateExtensionFilter();
@@ -372,6 +413,9 @@ function renderFiles() {
         getFilteredFiles();
 
 
+    cleanSelection();
+
+
     updateStatistics();
 
 
@@ -406,11 +450,14 @@ function renderFiles() {
 
         `;
 
+
         fileCount.textContent =
             "No matching files";
 
 
         renameBtn.disabled = true;
+
+        updateSelectAllState();
 
         return;
     }
@@ -418,6 +465,7 @@ function renderFiles() {
 
     const prefix =
         getPrefix();
+
 
     const startNumber =
         getStartNumber();
@@ -438,6 +486,12 @@ function renderFiles() {
                 document.createElement("tr");
 
 
+            const isSelected =
+                selectedFileNames.has(
+                    file.name
+                );
+
+
             row.innerHTML = `
 
                 <td>
@@ -446,7 +500,7 @@ function renderFiles() {
                         type="checkbox"
                         class="file-checkbox"
                         data-filename="${escapeHtml(file.name)}"
-                        checked
+                        ${isSelected ? "checked" : ""}
                     >
 
                 </td>
@@ -460,23 +514,29 @@ function renderFiles() {
                 </td>
 
                 <td>
+
                     <span class="arrow">
                         →
                     </span>
+
                 </td>
 
                 <td>
+
                     <strong>
                         ${escapeHtml(newName)}
                     </strong>
+
                 </td>
 
                 <td>
 
                     <span class="file-type">
+
                         ${escapeHtml(
                             file.extension || "File"
                         )}
+
                     </span>
 
                 </td>
@@ -495,7 +555,7 @@ function renderFiles() {
 
 
     renameBtn.disabled =
-        getSelectedFiles().length === 0;
+        selectedFileNames.size === 0;
 
 
     updateSelectAllState();
@@ -521,8 +581,27 @@ selectAll.addEventListener(
         checkboxes.forEach(
             checkbox => {
 
+                const filename =
+                    checkbox.dataset.filename;
+
+
                 checkbox.checked =
                     selectAll.checked;
+
+
+                if (selectAll.checked) {
+
+                    selectedFileNames.add(
+                        filename
+                    );
+
+                } else {
+
+                    selectedFileNames.delete(
+                        filename
+                    );
+
+                }
 
             }
         );
@@ -530,8 +609,9 @@ selectAll.addEventListener(
 
         updateStatistics();
 
+
         renameBtn.disabled =
-            getSelectedFiles().length === 0;
+            selectedFileNames.size === 0;
 
     }
 );
@@ -551,12 +631,36 @@ fileTableBody.addEventListener(
             )
         ) {
 
+            const checkbox =
+                event.target;
+
+
+            const filename =
+                checkbox.dataset.filename;
+
+
+            if (checkbox.checked) {
+
+                selectedFileNames.add(
+                    filename
+                );
+
+            } else {
+
+                selectedFileNames.delete(
+                    filename
+                );
+
+            }
+
+
             updateSelectAllState();
 
             updateStatistics();
 
+
             renameBtn.disabled =
-                getSelectedFiles().length === 0;
+                selectedFileNames.size === 0;
 
         }
 
@@ -580,16 +684,26 @@ function updateSelectAllState() {
 
         selectAll.checked = false;
 
+        selectAll.indeterminate = false;
+
         return;
     }
 
 
+    const checkedCount =
+        [...checkboxes].filter(
+            checkbox =>
+                checkbox.checked
+        ).length;
+
+
     selectAll.checked =
-        [...checkboxes]
-            .every(
-                checkbox =>
-                    checkbox.checked
-            );
+        checkedCount === checkboxes.length;
+
+
+    selectAll.indeterminate =
+        checkedCount > 0 &&
+        checkedCount < checkboxes.length;
 }
 
 
@@ -597,11 +711,15 @@ function updateSelectAllState() {
 // EXTENSION FILTER
 // ==========================================
 
-extensionFilter.addEventListener("change", function () {
+extensionFilter.addEventListener(
+    "change",
+    function () {
 
-    renderFiles();
+        renderFiles();
 
-});
+    }
+);
+
 
 // ==========================================
 // SETTINGS UPDATE
@@ -609,12 +727,21 @@ extensionFilter.addEventListener("change", function () {
 
 prefixInput.addEventListener(
     "input",
-    renderFiles
+    function () {
+
+        renderFiles();
+
+    }
 );
+
 
 startNumberInput.addEventListener(
     "input",
-    renderFiles
+    function () {
+
+        renderFiles();
+
+    }
 );
 
 
@@ -646,6 +773,7 @@ renameBtn.addEventListener(
 
         const prefix =
             getPrefix();
+
 
         const startNumber =
             getStartNumber();
@@ -723,6 +851,16 @@ renameBtn.addEventListener(
                 data.files;
 
 
+            // After successful rename,
+            // select all updated files.
+            selectedFileNames =
+                new Set(
+                    scannedFiles.map(
+                        file => file.name
+                    )
+                );
+
+
             updateExtensionFilter();
 
             renderFiles();
@@ -737,6 +875,7 @@ renameBtn.addEventListener(
         } catch (error) {
 
             console.error(error);
+
 
             showMessage(
                 "An error occurred while renaming files.",
@@ -771,16 +910,23 @@ resetBtn.addEventListener(
 
         visibleFiles = [];
 
+        selectedFileNames.clear();
+
 
         folderPath.value = "";
 
         prefixInput.value = "file";
 
-        startNumberInput.value ="1";
+        startNumberInput.value = "1";
 
 
         extensionFilter.innerHTML =
             `<option value="all">All File Types</option>`;
+
+
+        selectAll.checked = false;
+
+        selectAll.indeterminate = false;
 
 
         showMessage("", "");
@@ -790,3 +936,10 @@ resetBtn.addEventListener(
 
     }
 );
+
+
+// ==========================================
+// INITIAL STATE
+// ==========================================
+
+renderFiles();
